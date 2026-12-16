@@ -40,6 +40,37 @@ A Spring Boot service that connects to GitHub and generates a report showing whi
 
 ---
 
+## 🐳 Run with Docker
+
+You only need Docker installed. Java and Maven are not required.
+
+1. Copy the example env file and add your token:
+   ```bash
+   cp .env.example .env      # Windows: copy .env.example .env
+   ```
+   Then set `GITHUB_TOKEN=your_token` in `.env`.
+
+2. Build and start:
+   ```bash
+   docker compose up --build
+   ```
+
+3. Open:
+   - API: http://localhost:9091/api/v1/access-report?org={orgName}
+   - Swagger UI: http://localhost:9091/swagger-ui.html
+
+4. Stop:
+   ```bash
+   docker compose down
+   ```
+
+**Notes**
+- The token is read from `.env` through `env_file` in `docker-compose.yml`. `.env` is git-ignored and excluded from the image by `.dockerignore`, so no secret ends up in the repository or the image.
+- The app listens on 9090 inside the container and is exposed on port 9091 on the host.
+- Multi-stage build: Maven builds the jar, and only the jar is copied into a slim Java 21 runtime image.
+
+---
+
 ## How Authentication is Configured
 
 A GitHub Personal Access Token (classic) is required with the following scopes:
@@ -109,9 +140,11 @@ Both the repository list and collaborator list endpoints follow GitHub's `Link` 
 If an individual repository returns `403 Forbidden` or `404 Not Found` when fetching collaborators (e.g., due to token permission restrictions), that repository is logged and skipped — the report continues for all remaining repositories rather than failing the entire request.
 
 ### Error Handling
-- Missing or invalid `org` parameter → `400 Bad Request`
+- Missing `org` parameter → `400 Bad Request`
 - Organization not found → `404 Not Found`
-- GitHub API failures → `502 Bad Gateway`
+- Invalid or expired GitHub token → `502 Bad Gateway` with a message to check `GITHUB_TOKEN`
+- Other GitHub API failures → `502 Bad Gateway`
+- Unknown paths (e.g. `/favicon.ico`) → `404 Not Found`
 - Unexpected errors → `500 Internal Server Error`
 
 ### Note
