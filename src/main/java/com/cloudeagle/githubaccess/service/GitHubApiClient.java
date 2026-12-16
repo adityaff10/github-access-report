@@ -49,7 +49,10 @@ public class GitHubApiClient {
 			});
 		} catch (HttpClientErrorException.NotFound e) {
 			throw new OrganizationNotFoundException(org);
-		} catch (HttpClientErrorException e) {
+		} catch (HttpClientErrorException.Unauthorized e) {
+		    throw new GitHubApiException("GitHub rejected the token (401). Check that GITHUB_TOKEN is set, valid and not expired.");
+		} 
+		catch (HttpClientErrorException e) {
 			throw new GitHubApiException("Failed to fetch repositories: HTTP " + e.getStatusCode());
 		}
 	}
